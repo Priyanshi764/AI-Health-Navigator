@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Login - AI Health Navigator</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-auth-compat.js"></script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <nav class="navbar">
+    <div class="nav-container">
+      <h1 class="logo">🩺 AI Health Navigator</h1>
+      <div class="nav-links">
+        <a href="index.html">Home</a>
+        <a href="login.html" class="active">Login</a>
+      </div>
+    </div>
+  </nav>
+
+  <div class="auth-container">
+    <div class="auth-card">
+      <h2>Student Login / Sign Up</h2>
+      <p class="auth-subtitle">Access all health features after authentication</p>
+      
+      <div class="auth-tabs">
+        <button class="tab-btn active" id="loginTab">Login</button>
+        <button class="tab-btn" id="signupTab">Sign Up</button>
+      </div>
+
+      <div id="loginForm" class="auth-form">
+        <input type="email" id="loginEmail" placeholder="Email" required>
+        <input type="password" id="loginPassword" placeholder="Password" required>
+        <button id="loginBtn" class="primary-btn">Login</button>
+        <p id="loginStatus" class="status-message"></p>
+      </div>
+
+      <div id="signupForm" class="auth-form" style="display:none;">
+        <input type="email" id="signupEmail" placeholder="Email" required>
+        <input type="password" id="signupPassword" placeholder="Password (min 6 characters)" required>
+        <button id="signupBtn" class="primary-btn">Sign Up</button>
+        <p id="signupStatus" class="status-message"></p>
+      </div>
+
+      <div class="auth-footer">
+        <p>After logging in, you'll have access to:</p>
+        <ul>
+          <li>AI Symptom Checker</li>
+          <li>Symptom Image Analysis</li>
+          <li>Voice Stress Analysis</li>
+          <li>Health Dashboard</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <script src="auth.js"></script>
+  <script src="chatbot.js"></script>
+  <script>
+    // Tab switching
+    document.getElementById('loginTab').addEventListener('click', () => {
+      document.getElementById('loginTab').classList.add('active');
+      document.getElementById('signupTab').classList.remove('active');
+      document.getElementById('loginForm').style.display = 'block';
+      document.getElementById('signupForm').style.display = 'none';
+    });
+
+    document.getElementById('signupTab').addEventListener('click', () => {
+      document.getElementById('signupTab').classList.add('active');
+      document.getElementById('loginTab').classList.remove('active');
+      document.getElementById('signupForm').style.display = 'block';
+      document.getElementById('loginForm').style.display = 'none';
+    });
+
+    // Login
+    document.getElementById('loginBtn').addEventListener('click', async () => {
+      const email = document.getElementById('loginEmail').value;
+      const password = document.getElementById('loginPassword').value;
+      const statusEl = document.getElementById('loginStatus');
+
+      if (!email || !password) {
+        statusEl.textContent = 'Please fill in all fields';
+        statusEl.className = 'status-message error';
+        return;
+      }
+
+      try {
+        await auth.signInWithEmailAndPassword(email, password);
+        statusEl.textContent = '✅ Login successful! Redirecting...';
+        statusEl.className = 'status-message success';
+        setTimeout(() => {
+          window.location.href = 'symptom-checker.html';
+        }, 1000);
+      } catch (err) {
+        statusEl.textContent = '❌ ' + err.message;
+        statusEl.className = 'status-message error';
+      }
+    });
+
+    // Signup
+    document.getElementById('signupBtn').addEventListener('click', async () => {
+      const email = document.getElementById('signupEmail').value;
+      const password = document.getElementById('signupPassword').value;
+      const statusEl = document.getElementById('signupStatus');
+
+      if (!email || !password) {
+        statusEl.textContent = 'Please fill in all fields';
+        statusEl.className = 'status-message error';
+        return;
+      }
+
+      if (password.length < 6) {
+        statusEl.textContent = 'Password must be at least 6 characters';
+        statusEl.className = 'status-message error';
+        return;
+      }
+
+      try {
+        await auth.createUserWithEmailAndPassword(email, password);
+        statusEl.textContent = '✅ Account created! Redirecting...';
+        statusEl.className = 'status-message success';
+        setTimeout(() => {
+          window.location.href = 'symptom-checker.html';
+        }, 1000);
+      } catch (err) {
+        statusEl.textContent = '❌ ' + err.message;
+        statusEl.className = 'status-message error';
+      }
+    });
+
+    // Check if already logged in
+    auth.onAuthStateChanged(user => {
+      if (user) {
+        window.location.href = 'symptom-checker.html';
+      }
+    });
+  </script>
+</body>
+</html>
+

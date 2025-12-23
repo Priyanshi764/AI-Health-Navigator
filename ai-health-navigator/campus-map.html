@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Campus Health Map - AI Health Navigator</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-auth-compat.js"></script>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .map-container {
+      display: grid;
+      grid-template-columns: 300px 1fr;
+      gap: 20px;
+      margin-top: 20px;
+      height: calc(100vh - 200px);
+    }
+    .map-sidebar {
+      background: white;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+      overflow-y: auto;
+    }
+    .map-main {
+      background: white;
+      padding: 0;
+      border-radius: 12px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+      position: relative;
+      overflow: hidden;
+    }
+    #map {
+      width: 100%;
+      height: 100%;
+      border-radius: 12px;
+    }
+    .location-filter {
+      margin-bottom: 20px;
+    }
+    .filter-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .filter-btn {
+      padding: 8px 12px;
+      border: 2px solid #e0e0e0;
+      background: white;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 14px;
+      transition: all 0.3s;
+      font-family: inherit;
+    }
+    .filter-btn.active {
+      background: #1976d2;
+      color: white;
+      border-color: #1976d2;
+    }
+    .filter-btn:hover {
+      border-color: #1976d2;
+    }
+    .location-list {
+      margin-top: 20px;
+    }
+    .location-item {
+      padding: 12px;
+      border-left: 4px solid #1976d2;
+      background: #f5f5f5;
+      margin-bottom: 10px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+    .location-item:hover {
+      background: #e3f2fd;
+      transform: translateX(5px);
+    }
+    .location-item.counseling {
+      border-left-color: #9c27b0;
+    }
+    .location-item.clinic {
+      border-left-color: #d32f2f;
+    }
+    .location-item.gym {
+      border-left-color: #43a047;
+    }
+    .location-item.tech {
+      border-left-color: #f57c00;
+    }
+    .location-name {
+      font-weight: 600;
+      color: #333;
+      margin-bottom: 5px;
+    }
+    .location-type {
+      font-size: 12px;
+      color: #666;
+      margin-bottom: 5px;
+    }
+    .location-address {
+      font-size: 14px;
+      color: #555;
+    }
+    .location-hours {
+      font-size: 12px;
+      color: #999;
+      margin-top: 5px;
+    }
+    .map-info {
+      background: #e3f2fd;
+      padding: 15px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+    }
+    .map-info h4 {
+      margin: 0 0 10px 0;
+      color: #1976d2;
+    }
+    .map-info p {
+      margin: 5px 0;
+      font-size: 14px;
+      color: #555;
+    }
+    @media (max-width: 968px) {
+      .map-container {
+        grid-template-columns: 1fr;
+        height: auto;
+      }
+      .map-main {
+        height: 500px;
+      }
+      .map-sidebar {
+        max-height: 400px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="nav-container">
+      <h1 class="logo">🩺 AI Health Navigator</h1>
+      <div class="nav-links">
+        <a href="index.html">Home</a>
+        <a href="symptom-checker.html">Symptom Checker</a>
+        <a href="symptom-sketch.html">Image Analysis</a>
+        <a href="voice-analysis.html">Voice Analysis</a>
+        <a href="calendar.html">Health Calendar</a>
+        <a href="campus-map.html" class="active">Campus Map</a>
+        <a href="dashboard.html">Dashboard</a>
+        <button id="logoutBtn" class="logout-btn">Logout</button>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container">
+    <div class="page-header">
+      <h2>🗺️ Campus Health Map</h2>
+      <p>Find counseling centers, clinics, gyms, and tech support locations on campus</p>
+    </div>
+
+    <div class="map-container">
+      <div class="map-sidebar">
+        <div class="map-info">
+          <h4>📍 Campus Health Resources</h4>
+          <p>Click on markers or list items to view details</p>
+          <p>Use filters to show specific location types</p>
+        </div>
+
+        <div class="location-filter">
+          <h4 style="margin: 0 0 10px 0; color: #1976d2;">Filter by Type:</h4>
+          <div class="filter-buttons">
+            <button class="filter-btn active" data-type="all">All</button>
+            <button class="filter-btn" data-type="counseling">🧠 Counseling</button>
+            <button class="filter-btn" data-type="clinic">🏥 Clinic</button>
+            <button class="filter-btn" data-type="gym">💪 Gym</button>
+            <button class="filter-btn" data-type="tech">💻 Tech</button>
+          </div>
+        </div>
+
+        <div class="location-list" id="locationList"></div>
+      </div>
+
+      <div class="map-main">
+        <div id="map"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Google Maps API - Load properly -->
+  <script>
+    // Check if API key is set, otherwise show fallback
+    const mapsApiKey = 'YOUR_GOOGLE_MAPS_API_KEY';
+    if (mapsApiKey && mapsApiKey !== 'YOUR_GOOGLE_MAPS_API_KEY') {
+      const script = document.createElement('script');
+      script.src = `https://maps.googleapis.com/maps/api/js?key=${mapsApiKey}&callback=initMap&loading=async`;
+      script.async = true;
+      script.defer = true;
+      document.head.appendChild(script);
+    } else {
+      // Fallback: initialize without map
+      window.initMap = function() {
+        document.getElementById('map').innerHTML = `
+          <div style="display: flex; align-items: center; justify-content: center; height: 100%; background: #f5f5f5; color: #666;">
+            <div style="text-align: center; padding: 20px;">
+              <h3>🗺️ Google Maps API Key Required</h3>
+              <p>To use the Campus Health Map, please add your Google Maps API key</p>
+              <p style="font-size: 12px; margin-top: 10px;">Edit campus-map.html and replace "YOUR_GOOGLE_MAPS_API_KEY" with your actual API key</p>
+              <p style="font-size: 11px; color: #999; margin-top: 10px;">Get your API key at: <a href="https://console.cloud.google.com/" target="_blank">Google Cloud Console</a></p>
+            </div>
+          </div>
+        `;
+      };
+      // Initialize immediately
+      setTimeout(() => window.initMap(), 100);
+    }
+  </script>
+  
+  <script src="auth.js"></script>
+  <script src="chatbot.js"></script>
+  <script src="notifications.js"></script>
+  <script>
+    // Require authentication
+    requireAuth().then(user => {
+      console.log("User authenticated:", user.uid);
+    });
+
+    // Logout
+    document.getElementById('logoutBtn').addEventListener('click', async () => {
+      await auth.signOut();
+      window.location.href = 'login.html';
+    });
+
+    // Campus locations data
+    const campusLocations = [
+      {
+        id: 1,
+        name: "Student Counseling Center",
+        type: "counseling",
+        lat: 40.7128,
+        lng: -74.0060,
+        address: "123 Main Street, Building A, Room 201",
+        hours: "Mon-Fri: 9 AM - 5 PM",
+        phone: "(555) 123-4567",
+        description: "Mental health counseling and support services for students"
+      },
+      {
+        id: 2,
+        name: "Campus Health Clinic",
+        type: "clinic",
+        lat: 40.7140,
+        lng: -74.0070,
+        address: "456 Health Avenue, Building B, Ground Floor",
+        hours: "Mon-Fri: 8 AM - 6 PM, Sat: 9 AM - 1 PM",
+        phone: "(555) 234-5678",
+        description: "General health services, vaccinations, and medical consultations"
+      },
+      {
+        id: 3,
+        name: "Student Recreation Center",
+        type: "gym",
+        lat: 40.7130,
+        lng: -74.0080,
+        address: "789 Fitness Road, Building C",
+        hours: "Mon-Fri: 6 AM - 10 PM, Weekends: 8 AM - 8 PM",
+        phone: "(555) 345-6789",
+        description: "Fitness center with gym equipment, swimming pool, and group classes"
+      },
+      {
+        id: 4,
+        name: "IT Support Center",
+        type: "tech",
+        lat: 40.7150,
+        lng: -74.0090,
+        address: "321 Tech Boulevard, Building D, Room 105",
+        hours: "Mon-Fri: 8 AM - 8 PM, Sat-Sun: 10 AM - 4 PM",
+        phone: "(555) 456-7890",
+        description: "Technical support, device repairs, and IT assistance"
+      },
+      {
+        id: 5,
+        name: "Wellness Center",
+        type: "counseling",
+        lat: 40.7135,
+        lng: -74.0065,
+        address: "654 Wellness Way, Building E, 2nd Floor",
+        hours: "Mon-Fri: 10 AM - 6 PM",
+        phone: "(555) 567-8901",
+        description: "Wellness programs, stress management, and mindfulness sessions"
+      },
+      {
+        id: 6,
+        name: "Urgent Care Clinic",
+        type: "clinic",
+        lat: 40.7145,
+        lng: -74.0075,
+        address: "987 Emergency Lane, Building F",
+        hours: "24/7 Emergency Services",
+        phone: "(555) 678-9012",
+        description: "Emergency medical care and urgent health services"
+      },
+      {
+        id: 7,
+        name: "Sports Complex",
+        type: "gym",
+        lat: 40.7125,
+        lng: -74.0085,
+        address: "147 Athletic Drive, Building G",
+        hours: "Mon-Sun: 6 AM - 11 PM",
+        phone: "(555) 789-0123",
+        description: "Indoor sports facilities, basketball courts, and fitness classes"
+      },
+      {
+        id: 8,
+        name: "Computer Lab & Tech Hub",
+        type: "tech",
+        lat: 40.7155,
+        lng: -74.0095,
+        address: "258 Digital Street, Building H, Room 301",
+        hours: "Mon-Fri: 7 AM - 11 PM, Weekends: 9 AM - 9 PM",
+        phone: "(555) 890-1234",
+        description: "Computer labs, printing services, and technology resources"
+      }
+    ];
+
+    let map;
+    let markers = [];
+    let infoWindow;
+    let currentFilter = 'all';
+
+    // Initialize map
+    function initMap() {
+      if (typeof google === 'undefined' || !google.maps) {
+        console.error('Google Maps API not loaded');
+        return;
+      }
+
+      // Default center (you can change this to your campus coordinates)
+      const campusCenter = { lat: 40.7135, lng: -74.0075 };
+
+      map = new google.maps.Map(document.getElementById('map'), {
+        zoom: 15,
+        center: campusCenter,
+        mapTypeControl: true,
+        streetViewControl: true,
+        fullscreenControl: true
+      });
+
+      infoWindow = new google.maps.InfoWindow();
+
+      // Create markers for all locations
+      createMarkers();
+      renderLocationList();
+
+      // Filter button handlers
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          currentFilter = btn.dataset.type;
+          filterLocations(currentFilter);
+        });
+      });
+    }
+
+    // Create markers on map
+    function createMarkers() {
+      campusLocations.forEach(location => {
+        const marker = new google.maps.Marker({
+          position: { lat: location.lat, lng: location.lng },
+          map: map,
+          title: location.name,
+          icon: getMarkerIcon(location.type),
+          animation: google.maps.Animation.DROP
+        });
+
+        marker.addListener('click', () => {
+          showLocationInfo(location, marker);
+        });
+
+        markers.push({ marker, location });
+      });
+    }
+
+    // Get marker icon based on type
+    function getMarkerIcon(type) {
+      const icons = {
+        counseling: {
+          url: 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(`
+            <svg width="32" height="32" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="16" cy="16" r="14" fill="#9c27b0" stroke="white" stroke-width="2"/>
+              <text x="16" y="22" font-size="18" fill="white" text-anchor="middle">🧠</text>
+            </svg>
+          `),
+          scaledSize: new google.maps.Size(32, 32)
+        },
+        clinic: {
+          url: 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(`
+            <svg width="32" height="32" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="16" cy="16" r="14" fill="#d32f2f" stroke="white" stroke-width="2"/>
+              <text x="16" y="22" font-size="18" fill="white" text-anchor="middle">🏥</text>
+            </svg>
+          `),
+          scaledSize: new google.maps.Size(32, 32)
+        },
+        gym: {
+          url: 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(`
+            <svg width="32" height="32" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="16" cy="16" r="14" fill="#43a047" stroke="white" stroke-width="2"/>
+              <text x="16" y="22" font-size="18" fill="white" text-anchor="middle">💪</text>
+            </svg>
+          `),
+          scaledSize: new google.maps.Size(32, 32)
+        },
+        tech: {
+          url: 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(`
+            <svg width="32" height="32" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="16" cy="16" r="14" fill="#f57c00" stroke="white" stroke-width="2"/>
+              <text x="16" y="22" font-size="18" fill="white" text-anchor="middle">💻</text>
+            </svg>
+          `),
+          scaledSize: new google.maps.Size(32, 32)
+        }
+      };
+      return icons[type] || icons.clinic;
+    }
+
+    // Show location info in info window
+    function showLocationInfo(location, marker) {
+      const content = document.createElement('div');
+      content.style.padding = '10px';
+      content.style.maxWidth = '350px';
+      content.innerHTML = `
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+          <h3 style="margin: 0; color: #1976d2;">${location.name}</h3>
+          <button id="edit-btn-${location.id}" style="background: #1976d2; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; font-size: 12px;">✏️ Edit</button>
+        </div>
+        <p style="margin: 5px 0; color: #666;"><strong>Type:</strong> ${getTypeLabel(location.type)}</p>
+        <p style="margin: 5px 0; color: #666;"><strong>Address:</strong> <span id="addr-${location.id}">${location.address}</span></p>
+        <p style="margin: 5px 0; color: #666;"><strong>Hours:</strong> <span id="hours-${location.id}">${location.hours}</span></p>
+        <p style="margin: 5px 0; color: #666;"><strong>Phone:</strong> <span id="phone-${location.id}">${location.phone}</span></p>
+        <p style="margin: 10px 0 0 0; color: #555; font-size: 14px;"><span id="desc-${location.id}">${location.description}</span></p>
+      `;
+
+      // Add edit button listener after content is set
+      google.maps.event.addListenerOnce(infoWindow, 'domready', () => {
+        const editBtn = document.getElementById(`edit-btn-${location.id}`);
+        if (editBtn) {
+          editBtn.addEventListener('click', () => {
+            editLocation(location.id).then(() => {
+              // Refresh info window after edit
+              showLocationInfo(location, marker);
+            });
+          });
+        }
+      });
+
+      infoWindow.setContent(content);
+      infoWindow.open(map, marker);
+      map.setCenter(marker.getPosition());
+      map.setZoom(17);
+    }
+
+    // Get type label
+    function getTypeLabel(type) {
+      const labels = {
+        counseling: '🧠 Counseling Center',
+        clinic: '🏥 Health Clinic',
+        gym: '💪 Gym/Fitness',
+        tech: '💻 Tech Support'
+      };
+      return labels[type] || type;
+    }
+
+    // Filter locations
+    function filterLocations(type) {
+      markers.forEach(({ marker, location }) => {
+        if (type === 'all' || location.type === type) {
+          marker.setVisible(true);
+        } else {
+          marker.setVisible(false);
+        }
+      });
+      renderLocationList();
+    }
+
+    // Render location list
+    function renderLocationList() {
+      const listContainer = document.getElementById('locationList');
+      const filtered = currentFilter === 'all' 
+        ? campusLocations 
+        : campusLocations.filter(loc => loc.type === currentFilter);
+
+      if (filtered.length === 0) {
+        listContainer.innerHTML = '<p style="text-align: center; color: #999;">No locations found</p>';
+        return;
+      }
+
+      listContainer.innerHTML = filtered.map(location => {
+        const typeLabel = getTypeLabel(location.type);
+        return `
+          <div class="location-item ${location.type}">
+            <div onclick="focusLocation(${location.id})" style="flex: 1;">
+              <div class="location-name">${location.name}</div>
+              <div class="location-type">${typeLabel}</div>
+              <div class="location-address" id="list-addr-${location.id}">${location.address}</div>
+              <div class="location-hours" id="list-hours-${location.id}">${location.hours}</div>
+            </div>
+            <button onclick="editLocation(${location.id})" style="background: #1976d2; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; font-size: 12px; margin-top: 5px; width: 100%;">✏️ Edit</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Focus on location when clicked from list
+    function focusLocation(locationId) {
+      const location = campusLocations.find(loc => loc.id === locationId);
+      if (!location) return;
+
+      const markerData = markers.find(m => m.location.id === locationId);
+      if (markerData) {
+        showLocationInfo(location, markerData.marker);
+      }
+    }
+
+    // Edit location function
+    async function editLocation(locationId) {
+      const location = campusLocations.find(loc => loc.id === locationId);
+      if (!location) return;
+
+      const newName = prompt('Location Name:', location.name);
+      if (newName === null) return;
+
+      const newAddress = prompt('Address:', location.address);
+      if (newAddress === null) return;
+
+      const newHours = prompt('Hours:', location.hours);
+      if (newHours === null) return;
+
+      const newPhone = prompt('Phone:', location.phone);
+      if (newPhone === null) return;
+
+      const newDescription = prompt('Description:', location.description);
+      if (newDescription === null) return;
+
+      // Update location
+      location.name = newName;
+      location.address = newAddress;
+      location.hours = newHours;
+      location.phone = newPhone;
+      location.description = newDescription;
+
+      // Save to Firestore
+      try {
+        const user = auth.currentUser;
+        if (user) {
+          await db.collection("campus_locations").doc(locationId.toString()).set({
+            userId: user.uid,
+            ...location,
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+          }, { merge: true });
+        }
+      } catch (error) {
+        console.error('Error saving location:', error);
+      }
+
+      // Update marker title
+      const markerData = markers.find(m => m.location.id === locationId);
+      if (markerData) {
+        markerData.marker.setTitle(location.name);
+        showLocationInfo(location, markerData.marker);
+      }
+
+      // Update list
+      renderLocationList();
+    }
+
+    // Load locations from Firestore
+    async function loadLocationsFromFirestore() {
+      try {
+        const user = auth.currentUser;
+        if (!user) return;
+
+        const snapshot = await db.collection("campus_locations")
+          .where("userId", "==", user.uid)
+          .get();
+
+        if (!snapshot.empty) {
+          snapshot.forEach(doc => {
+            const data = doc.data();
+            const existingIndex = campusLocations.findIndex(loc => loc.id === data.id);
+            if (existingIndex !== -1) {
+              // Update existing location
+              campusLocations[existingIndex] = { ...campusLocations[existingIndex], ...data };
+            }
+          });
+        } else {
+          // Save default locations to Firestore
+          const user = auth.currentUser;
+          if (user) {
+            campusLocations.forEach(async (location) => {
+              await db.collection("campus_locations").doc(location.id.toString()).set({
+                userId: user.uid,
+                ...location,
+                createdAt: firebase.firestore.FieldValue.serverTimestamp()
+              }, { merge: true });
+            });
+          }
+        }
+      } catch (error) {
+        console.error('Error loading locations:', error);
+      }
+    }
+
+    // Make functions global
+    window.focusLocation = focusLocation;
+    window.editLocation = editLocation;
+
+    // Load locations when authenticated
+    requireAuth().then(async () => {
+      await loadLocationsFromFirestore();
+      if (typeof google !== 'undefined' && google.maps) {
+        initMap();
+      }
+    });
+  </script>
+</body>
+</html>
+

@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>AI Health Navigator - Home</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-auth-compat.js"></script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <nav class="navbar">
+    <div class="nav-container">
+      <h1 class="logo">🩺 AI Health Navigator</h1>
+      <div class="nav-links">
+        <a href="index.html" class="active">Home</a>
+        <a href="login.html" id="navLogin">Login</a>
+        <a href="dashboard.html" id="navDashboard" style="display:none;">Dashboard</a>
+        <button id="navLogout" style="display:none;" class="logout-btn">Logout</button>
+      </div>
+    </div>
+  </nav>
+
+  <div class="hero-section">
+    <div class="hero-content">
+      <h2>Your Personal Student Wellness Companion</h2>
+      <p>AI-powered health tools designed specifically for students</p>
+      <a href="login.html" class="cta-button">Get Started</a>
+    </div>
+  </div>
+
+  <div class="features-section">
+    <div class="container">
+      <h2 class="section-title">Our Features</h2>
+      <div class="features-grid">
+        <div class="feature-card">
+          <div class="feature-icon">🩺</div>
+          <h3>AI Symptom Checker</h3>
+          <p>Describe your symptoms and get AI-powered health guidance</p>
+          <a href="symptom-checker.html" class="feature-link">Try Now →</a>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">📸</div>
+          <h3>Symptom Image Analysis</h3>
+          <p>Upload an image or use camera to show areas of discomfort and get wellness insights</p>
+          <a href="symptom-sketch.html" class="feature-link">Try Now →</a>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">🎙️</div>
+          <h3>Voice Stress Analysis</h3>
+          <p>Analyze your voice for stress levels and emotional state</p>
+          <a href="voice-analysis.html" class="feature-link">Try Now →</a>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">📊</div>
+          <h3>Health Dashboard</h3>
+          <p>View all your health analytics in one place</p>
+          <a href="dashboard.html" class="feature-link">View Dashboard →</a>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">🗺️</div>
+          <h3>Campus Health Map</h3>
+          <p>Find counseling centers, clinics, gyms, and tech support</p>
+          <a href="campus-map.html" class="feature-link">View Map →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <p>&copy; 2024 AI Health Navigator. For educational purposes only.</p>
+  </footer>
+
+  <script src="auth.js"></script>
+  <script src="chatbot.js"></script>
+  <script src="notifications.js"></script>
+  <script>
+    // Check auth state and update nav
+    auth.onAuthStateChanged(user => {
+      if (user) {
+        document.getElementById('navLogin').style.display = 'none';
+        document.getElementById('navDashboard').style.display = 'inline-block';
+        document.getElementById('navLogout').style.display = 'inline-block';
+      } else {
+        document.getElementById('navLogin').style.display = 'inline-block';
+        document.getElementById('navDashboard').style.display = 'none';
+        document.getElementById('navLogout').style.display = 'none';
+      }
+    });
+
+    document.getElementById('navLogout').addEventListener('click', async () => {
+      await auth.signOut();
+      window.location.href = 'index.html';
+    });
+  </script>
+</body>
+</html>
